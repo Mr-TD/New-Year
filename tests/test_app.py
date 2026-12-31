@@ -101,3 +101,20 @@ def test_keepsake_pdf_download(client):
     assert res.mimetype == "application/pdf"
     assert res.data.startswith(b"%PDF")
     assert len(res.data) > 2000
+
+
+def test_build_static_site_for_github_pages(tmp_path: Path):
+    from build_pages import build_static_site
+
+    out_dir = build_static_site(tmp_path / "_site")
+    index_html = (out_dir / "index.html").read_text(encoding="utf-8")
+
+    assert 'href="static/css/style.css"' in index_html
+    assert 'src="static/js/experience.js"' in index_html
+    assert 'href="keepsake.pdf" download' in index_html
+    assert "window.NEW_YEAR_STATIC = true;" in index_html
+    assert 'href="/static/' not in index_html
+    assert 'src="/static/' not in index_html
+    assert (out_dir / ".nojekyll").is_file()
+    assert (out_dir / "keepsake.pdf").read_bytes().startswith(b"%PDF")
+    assert (out_dir / "static" / "js" / "experience.js").is_file()

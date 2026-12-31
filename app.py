@@ -92,15 +92,17 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
     Path(app.config["DATA_DIR"]).mkdir(parents=True, exist_ok=True)
 
     def resolve_moment_image(image_url: str) -> str:
-        """Resolve an image URL to a matching file even if extension/case differs."""
+        """Resolve an image URL to a matching file with exact on-disk casing."""
         clean_rel = image_url.lstrip("/")
         candidate = BASE_DIR / clean_rel
-        if candidate.is_file():
-            return image_url
         if candidate.parent.is_dir():
+            entries = [e for e in candidate.parent.iterdir() if e.is_file()]
+            for entry in entries:
+                if entry.name == candidate.name:
+                    return "/" + entry.relative_to(BASE_DIR).as_posix()
             stem = candidate.stem.lower()
-            for entry in candidate.parent.iterdir():
-                if entry.is_file() and entry.stem.lower() == stem and entry.suffix.lower() in {
+            for entry in entries:
+                if entry.stem.lower() == stem and entry.suffix.lower() in {
                     ".jpg",
                     ".jpeg",
                     ".png",

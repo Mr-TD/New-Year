@@ -476,6 +476,17 @@
     const submitBtn = document.getElementById("replySubmitBtn");
     submitBtn.disabled = true;
     try {
+      if (window.NEW_YEAR_STATIC) {
+        const saved = JSON.parse(localStorage.getItem("new_year_replies") || "[]");
+        saved.unshift({ message, created_at: new Date().toISOString() });
+        localStorage.setItem("new_year_replies", JSON.stringify(saved));
+        replyStatus.textContent = "Saved on this device! ♥";
+        replyStatus.classList.remove("hidden");
+        replyTextarea.value = "";
+        burstConfettiAt(window.innerWidth / 2, window.innerHeight / 2, 35);
+        setTimeout(() => replyModal.classList.add("hidden"), 1300);
+        return;
+      }
       const res = await fetch("/api/reply", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
