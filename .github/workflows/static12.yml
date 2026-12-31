@@ -1,5 +1,10 @@
+<<<<<<< HEAD:.github/workflows/static.yml
 # Build and deploy the Flask New Year app as a static site on GitHub Pages
 name: Deploy static content to Pages
+=======
+# Simple workflow for deploying static content to GitHub Pages
+name: Deploy static content to Pages New
+>>>>>>> c6994be82659a0e974499801fc4030e0ff3eef3c:.github/workflows/static12.yml
 
 on:
   # Runs on pushes targeting the default branch
