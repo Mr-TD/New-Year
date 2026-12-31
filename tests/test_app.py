@@ -104,9 +104,10 @@ def test_keepsake_pdf_download(client):
 
 
 def test_build_static_site_for_github_pages(tmp_path: Path):
+    import hashlib
     from build_pages import build_static_site
 
-    out_dir = build_static_site(tmp_path / "_site")
+    out_dir = build_static_site(tmp_path / "_site_open", password="")
     index_html = (out_dir / "index.html").read_text(encoding="utf-8")
 
     assert 'href="static/css/style.css"' in index_html
@@ -118,3 +119,14 @@ def test_build_static_site_for_github_pages(tmp_path: Path):
     assert (out_dir / ".nojekyll").is_file()
     assert (out_dir / "keepsake.pdf").read_bytes().startswith(b"%PDF")
     assert (out_dir / "static" / "js" / "experience.js").is_file()
+
+    locked_dir = build_static_site(tmp_path / "_site_locked", password="secret-anku")
+    locked_index = (locked_dir / "index.html").read_text(encoding="utf-8")
+    surprise_html = (locked_dir / "surprise.html").read_text(encoding="utf-8")
+    expected_hash = hashlib.sha256(b"secret-anku").hexdigest()
+
+    assert "Before midnight begins" in locked_index
+    assert expected_hash in locked_index
+    assert "secret-anku" not in locked_index
+    assert "new_year_unlock_ticket" in surprise_html
+    assert 'href="static/css/style.css"' in surprise_html

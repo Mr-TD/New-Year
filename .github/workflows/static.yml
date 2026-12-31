@@ -38,6 +38,8 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
       - name: Build static site from Flask app
+        env:
+          SURPRISE_PASSWORD: ${{ secrets.SURPRISE_PASSWORD }}
         run: python build_pages.py
       - name: Setup Pages
         uses: actions/configure-pages@v5
