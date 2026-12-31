@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>New Year {{ config.year_to }} Surprise · For {{ config.recipient_name }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <!-- Ambient Starfield + Glow Orbs + Fireworks Canvas -->
+  <div class="sky-backdrop" id="skyBackdrop">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+    <canvas id="starsCanvas" aria-hidden="true"></canvas>
+    <canvas id="fireworksCanvas" aria-hidden="true"></canvas>
+    <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+  </div>
+
+  <!-- Top Persistent Controls -->
+  <header class="top-chrome">
+    <button
+      id="topBackBtn"
+      class="icon-circle hidden"
+      type="button"
+      aria-label="Go back to previous step"
+      title="Back"
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+    </button>
+
+    <div class="top-right-actions">
+      <button
+        id="soundToggleBtn"
+        class="icon-pill"
+        type="button"
+        aria-label="Toggle ambient music"
+        title="Toggle sound"
+      >
+        <span class="sound-icon" id="soundIcon">♪</span>
+        <span class="sound-label" id="soundLabel">Sound off</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Stage Container -->
+  <main class="stage-viewport" id="stageViewport">
+
+    <!-- STAGE 0: Loading / Intro -->
+    <section class="stage active" id="stage-0" data-stage="0">
+      <div class="loader-wrap">
+        <div class="loader-ring">
+          <div class="loader-dashed"></div>
+          <span class="loader-heart" aria-hidden="true">❤</span>
+        </div>
+        <p class="loader-text">Opening your little surprise...</p>
+      </div>
+    </section>
+
+    <!-- STAGE 1: Invitation Card -->
+    <section class="stage" id="stage-1" data-stage="1">
+      <div class="invite-wrapper">
+        <div class="invite-card">
+          <p class="script-sm">for {{ config.recipient_name }}</p>
+          <p class="micro-label">YOU ARE INVITED</p>
+
+          <div class="clock-badge" aria-hidden="true">
+            <svg viewBox="0 0 120 120" class="clock-svg">
+              <circle cx="60" cy="60" r="54" fill="#fffdf6" stroke="#f7d55a" stroke-width="5.5" />
+              <circle cx="60" cy="60" r="47" fill="none" stroke="rgba(40,42,92,0.08)" stroke-width="1" />
+              <!-- 12 hour ticks -->
+              <g stroke="#9ca3af" stroke-width="2" stroke-linecap="round">
+                <line x1="60" y1="12" x2="60" y2="18" />
+                <line x1="84" y1="18.4" x2="81" y2="23.6" />
+                <line x1="101.6" y1="36" x2="96.4" y2="39" />
+                <line x1="108" y1="60" x2="102" y2="60" />
+                <line x1="101.6" y1="84" x2="96.4" y2="81" />
+                <line x1="84" y1="101.6" x2="81" y2="96.4" />
+                <line x1="60" y1="108" x2="60" y2="102" />
+                <line x1="36" y1="101.6" x2="39" y2="96.4" />
+                <line x1="18.4" y1="84" x2="23.6" y2="81" />
+                <line x1="12" y1="60" x2="18" y2="60" />
+                <line x1="18.4" y1="36" x2="23.6" y2="39" />
+                <line x1="36" y1="18.4" x2="39" y2="23.6" />
+              </g>
+              <text x="60" y="29" text-anchor="middle" fill="#6b7280" font-size="9" font-family="Plus Jakarta Sans, sans-serif" font-weight="600">12</text>
+              <!-- Hour hand near 12 -->
+              <line x1="60" y1="60" x2="57" y2="32" stroke="#2c2f66" stroke-width="3.2" stroke-linecap="round" />
+              <!-- Minute hand at 59 -->
+              <line id="clockMinuteHand" x1="60" y1="60" x2="55" y2="21" stroke="#e15b5b" stroke-width="2" stroke-linecap="round" />
+              <circle cx="60" cy="60" r="3.8" fill="#2c2f66" />
+            </svg>
+          </div>
+
+          <h1 class="card-headline">One minute<br />to midnight</h1>
+          <p class="card-subtitle">{{ config.invite_subtitle }}</p>
+        </div>
+
+        <button id="startCountdownBtn" class="btn-gold" type="button">
+          Start the countdown
+        </button>
+        <p class="from-caption">from {{ config.sender_name }}, with love</p>
+      </div>
+    </section>
+
+    <!-- STAGE 2: 10-Second Countdown -->
+    <section class="stage" id="stage-2" data-stage="2">
+      <div class="countdown-wrapper">
+        <p class="script-md">{{ config.year_to }} is almost here</p>
+
+        <div class="countdown-ring-box" id="countdownTapZone" role="button" tabindex="0" title="Tap to hurry">
+          <svg class="countdown-svg" viewBox="0 0 220 220">
+            <circle cx="110" cy="110" r="94" class="ring-track" />
+            <circle cx="110" cy="110" r="94" class="ring-progress" id="countdownRingProgress" />
+          </svg>
+          <span class="countdown-number" id="countdownNumber">10</span>
+        </div>
+
+        <p class="micro-label mt-18">SECONDS TO MIDNIGHT</p>
+        <button id="hurryCountdownBtn" class="text-subtle-btn" type="button">tap to hurry</button>
+      </div>
+    </section>
+
+    <!-- STAGE 3: Midnight Reveal -->
+    <section class="stage" id="stage-3" data-stage="3">
+      <div class="midnight-wrapper">
+        <p class="script-md">it is midnight!</p>
+        <h1 class="hero-gold-title">
+          Happy New Year<br />{{ config.year_to }}, {{ config.recipient_name }}!
+        </h1>
+        <p class="romantic-quote">{{ config.midnight_quote }}</p>
+        <p class="script-sign">with love, {{ config.sender_name }}</p>
+        <button id="toMomentsBtn" class="btn-glass" type="button">Keep going</button>
+      </div>
+    </section>
+
+    <!-- STAGE 4: Tear-Off Calendar Moments -->
+    <section class="stage" id="stage-4" data-stage="4">
+      <div class="moments-wrapper">
+        <p class="script-md">one page at a time</p>
+        <h2 class="section-title">Your {{ config.year_from }}, in moments</h2>
+
+        <div class="calendar-pad" id="calendarPad">
+          <div class="spiral-rings" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div class="calendar-stack" id="calendarStack">
+            <!-- Rendered dynamically by JS from config.moments -->
+          </div>
+        </div>
+
+        <button id="tearPageBtn" class="btn-gold mt-20" type="button">
+          Tear off a page
+        </button>
+        <p class="helper-hint" id="momentsHint">or swipe it away · tap a photo to see it big</p>
+      </div>
+    </section>
+
+    <!-- STAGE 5: Four Wishes Balloons -->
+    <section class="stage" id="stage-5" data-stage="5">
+      <div class="wishes-wrapper">
+        <p class="script-md">pop them, one by one</p>
+        <h2 class="section-title">Four wishes<br />for your {{ config.year_to }}</h2>
+
+        <div class="balloon-stage" id="balloonStage">
+          <div class="balloons-row" id="balloonsRow">
+            {% for wish in config.wishes %}
+            <button
+              class="balloon-btn"
+              type="button"
+              data-wish-index="{{ loop.index0 }}"
+              aria-label="Pop wish balloon {{ loop.index }}"
+              style="--delay: {{ loop.index0 * 0.45 }}s"
+            >
+              <svg class="balloon-svg" viewBox="0 0 80 120">
+                <defs>
+                  <radialGradient id="balGrad{{ loop.index0 }}" cx="35%" cy="30%" r="68%">
+                    <stop offset="0%" stop-color="#fff4a8" />
+                    <stop offset="55%" stop-color="#f7ce3b" />
+                    <stop offset="100%" stop-color="#d49b1a" />
+                  </radialGradient>
+                </defs>
+                <ellipse cx="40" cy="40" rx="28" ry="34" fill="url(#balGrad{{ loop.index0 }})" />
+                <ellipse cx="30" cy="27" rx="7" ry="12" fill="rgba(255,255,255,0.42)" transform="rotate(-18 30 27)" />
+                <polygon points="36,73 44,73 40,79" fill="#d9a01b" />
+                <path d="M40 79 Q43 94 38 106" stroke="rgba(255,255,255,0.75)" stroke-width="1.5" fill="none" />
+                <rect x="26" y="103" width="28" height="13" rx="3" fill="#ffffff" />
+                <text x="40" y="112" text-anchor="middle" font-size="6.8" fill="#4f467a" font-family="Plus Jakarta Sans, sans-serif" font-weight="600">Wish {{ loop.index }}</text>
+              </svg>
+            </button>
+            {% endfor %}
+          </div>
+
+          <div class="wishes-year-reveal hidden" id="wishesYearReveal">
+            {{ config.year_to }}
+          </div>
+        </div>
+
+        <div class="wishes-grid" id="wishesGrid">
+          {% for wish in config.wishes %}
+          <button
+            class="wish-card"
+            type="button"
+            data-wish-index="{{ loop.index0 }}"
+          >
+            <span class="wish-placeholder">Pop a balloon</span>
+            <span class="wish-revealed hidden">✦ {{ wish }}</span>
+          </button>
+          {% endfor %}
+        </div>
+
+        <div class="wishes-complete hidden" id="wishesComplete">
+          <p class="script-gold">Your {{ config.year_to }}, sorted ✨</p>
+          <button id="toLetterBtn" class="btn-glass mt-12" type="button">Keep going</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 6: Ribbon Gift Letter -->
+    <section class="stage" id="stage-6" data-stage="6">
+      <div class="letter-stage-wrapper" id="letterStageWrapper">
+        <p class="script-md" id="letterEyebrow">tied up with streamers</p>
+        <h2 class="section-title">The first letter of {{ config.year_to }}</h2>
+
+        <div class="envelope-scene" id="envelopeScene">
+          <div class="envelope-box" id="envelopeBox">
+            <div class="envelope-back"></div>
+            <div class="envelope-inner-note">Dear {{ config.recipient_name }}</div>
+            <div class="envelope-flap"></div>
+            <div class="envelope-front"></div>
+
+            <!-- Gift Ribbons -->
+            <div class="ribbon-horizontal" id="ribbonH"></div>
+            <div class="ribbon-vertical" id="ribbonV"></div>
+            <div class="ribbon-bow" id="ribbonBow" aria-hidden="true">
+              <span class="bow-loop left"></span>
+              <span class="bow-loop right"></span>
+              <span class="bow-tail left"></span>
+              <span class="bow-tail right"></span>
+              <span class="bow-knot"></span>
+            </div>
+          </div>
+
+          <div class="letter-paper" id="letterPaper">
+            <div class="letter-rainbow-bar"></div>
+            <div class="letter-body">
+              <p class="letter-greeting">Happy New Year, {{ config.recipient_name }}!</p>
+              {% for para in config.letter_paragraphs %}
+              <p>{{ para }}</p>
+              {% endfor %}
+              <div class="letter-signature">
+                <span>Happy New Year, with love,</span>
+                <strong>{{ config.sender_name }}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button id="pullRibbonBtn" class="btn-gold mt-24" type="button">
+          Pull the ribbon
+        </button>
+        <button id="toFinaleBtn" class="btn-glass mt-20 hidden" type="button">
+          One last thing
+        </button>
+      </div>
+    </section>
+
+    <!-- STAGE 7: Grand Finale Skyline -->
+    <section class="stage stage-finale" id="stage-7" data-stage="7">
+      <div class="finale-content">
+        <p class="script-md">tap the sky</p>
+        <h1 class="hero-gold-title">
+          Cheers to<br />{{ config.year_to }}, {{ config.recipient_name }}!
+        </h1>
+        <p class="romantic-quote finale-quote">{{ config.finale_message }}</p>
+        <p class="script-sign">{{ config.sender_name }}</p>
+
+        <div class="finale-actions">
+          <button id="openReplyModalBtn" class="btn-gold" type="button">
+            Send your wishes back
+          </button>
+          <button id="watchAgainBtn" class="text-link-btn" type="button">
+            Watch it again
+          </button>
+          <a href="{{ url_for('download_keepsake_pdf') }}" class="btn-glass btn-download">
+            <span>↓</span>
+            <span>Download keepsake (PDF)</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- City Skyline Silhouette -->
+      <div class="skyline-wrap" aria-hidden="true">
+        <svg class="skyline-svg" viewBox="0 0 1440 240" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="skylineGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#221e5b" />
+              <stop offset="100%" stop-color="#131138" />
+            </linearGradient>
+          </defs>
+          <!-- Distant silhouette layer -->
+          <path d="M0,240 L0,160 L55,160 L55,115 L110,115 L110,150 L160,150 L160,85 L182,85 L190,42 L198,85 L220,85 L220,145 L290,145 L290,100 L350,100 L350,165 L410,165 L410,118 L480,118 L480,155 L540,155 L540,95 L615,95 L615,150 L680,150 L680,108 L750,108 L750,165 L825,165 L825,92 L895,92 L895,148 L955,148 L955,112 L1025,112 L1025,156 L1080,156 L1080,72 L1098,72 L1106,30 L1114,72 L1135,72 L1135,140 L1210,140 L1210,98 L1285,98 L1285,152 L1340,152 L1340,105 L1405,105 L1405,145 L1440,145 L1440,240 Z" fill="#2c2870" opacity="0.55" />
+          <!-- Foreground buildings -->
+          <path d="M0,240 L0,138 L42,138 L42,175 L88,175 L88,118 L144,118 L144,162 L210,162 L210,104 L272,104 L272,154 L330,154 L330,124 L388,124 L388,172 L450,172 L450,106 L518,106 L518,162 L578,162 L578,132 L640,132 L640,175 L706,175 L706,115 L775,115 L775,168 L844,168 L844,126 L905,126 L905,168 L968,168 L968,110 L1038,110 L1038,158 L1112,158 L1112,118 L1176,118 L1176,164 L1242,164 L1242,102 L1312,102 L1312,156 L1375,156 L1375,122 L1440,122 L1440,240 Z" fill="url(#skylineGrad)" />
+          <!-- Lit windows -->
+          <g fill="#f7e38c" opacity="0.88" id="skylineWindows">
+            <rect x="14" y="152" width="6" height="8" rx="1" /><rect x="26" y="152" width="6" height="8" rx="1" />
+            <rect x="14" y="168" width="6" height="8" rx="1" /><rect x="26" y="184" width="6" height="8" rx="1" />
+            <rect x="102" y="132" width="7" height="9" rx="1" /><rect x="116" y="132" width="7" height="9" rx="1" />
+            <rect x="102" y="150" width="7" height="9" rx="1" /><rect x="128" y="150" width="7" height="9" rx="1" />
+            <rect x="102" y="168" width="7" height="9" rx="1" /><rect x="116" y="168" width="7" height="9" rx="1" />
+            <rect x="186" y="102" width="6" height="7" rx="1" /><rect x="196" y="102" width="6" height="7" rx="1" />
+            <rect x="224" y="118" width="7" height="9" rx="1" /><rect x="238" y="118" width="7" height="9" rx="1" /><rect x="252" y="118" width="7" height="9" rx="1" />
+            <rect x="224" y="136" width="7" height="9" rx="1" /><rect x="252" y="136" width="7" height="9" rx="1" />
+            <rect x="238" y="154" width="7" height="9" rx="1" /><rect x="252" y="172" width="7" height="9" rx="1" />
+            <rect x="344" y="140" width="6" height="8" rx="1" /><rect x="358" y="140" width="6" height="8" rx="1" />
+            <rect x="344" y="156" width="6" height="8" rx="1" /><rect x="370" y="156" width="6" height="8" rx="1" />
+            <rect x="466" y="122" width="7" height="9" rx="1" /><rect x="480" y="122" width="7" height="9" rx="1" /><rect x="494" y="122" width="7" height="9" rx="1" />
+            <rect x="466" y="140" width="7" height="9" rx="1" /><rect x="494" y="140" width="7" height="9" rx="1" />
+            <rect x="480" y="158" width="7" height="9" rx="1" />
+            <rect x="594" y="146" width="6" height="8" rx="1" /><rect x="608" y="146" width="6" height="8" rx="1" /><rect x="622" y="146" width="6" height="8" rx="1" />
+            <rect x="720" y="130" width="7" height="9" rx="1" /><rect x="734" y="130" width="7" height="9" rx="1" /><rect x="748" y="130" width="7" height="9" rx="1" />
+            <rect x="720" y="148" width="7" height="9" rx="1" /><rect x="748" y="148" width="7" height="9" rx="1" />
+            <rect x="858" y="142" width="6" height="8" rx="1" /><rect x="872" y="142" width="6" height="8" rx="1" /><rect x="886" y="142" width="6" height="8" rx="1" />
+            <rect x="984" y="126" width="7" height="9" rx="1" /><rect x="998" y="126" width="7" height="9" rx="1" /><rect x="1012" y="126" width="7" height="9" rx="1" />
+            <rect x="984" y="144" width="7" height="9" rx="1" /><rect x="1012" y="144" width="7" height="9" rx="1" />
+            <rect x="1126" y="134" width="7" height="9" rx="1" /><rect x="1142" y="134" width="7" height="9" rx="1" />
+            <rect x="1126" y="152" width="7" height="9" rx="1" /><rect x="1156" y="152" width="7" height="9" rx="1" />
+            <rect x="1256" y="118" width="7" height="9" rx="1" /><rect x="1272" y="118" width="7" height="9" rx="1" /><rect x="1288" y="118" width="7" height="9" rx="1" />
+            <rect x="1256" y="136" width="7" height="9" rx="1" /><rect x="1288" y="136" width="7" height="9" rx="1" />
+            <rect x="1390" y="138" width="6" height="8" rx="1" /><rect x="1406" y="138" width="6" height="8" rx="1" />
+          </g>
+        </svg>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Persistent HUD: Confetti Cannon + Stage Progress Pill -->
+  <div class="bottom-hud">
+    <button
+      id="confettiCannonBtn"
+      class="cannon-btn hidden"
+      type="button"
+      title="Pop confetti!"
+      aria-label="Launch confetti"
+    >
+      🎉
+    </button>
+
+    <nav class="progress-pill hidden" id="progressPill" aria-label="Story progress">
+      <button class="pill-back" id="pillBackBtn" type="button" aria-label="Previous step">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <div class="pill-dots" id="pillDots">
+        <span class="dot" data-step="2"></span>
+        <span class="dot" data-step="3"></span>
+        <span class="dot" data-step="4"></span>
+        <span class="dot" data-step="5"></span>
+        <span class="dot" data-step="6"></span>
+        <span class="dot" data-step="7"></span>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Photo Lightbox Modal (Moments) -->
+  <div class="modal-backdrop hidden" id="photoLightbox" role="dialog" aria-modal="true" aria-label="Moment photo viewer">
+    <button class="lightbox-close" id="lightboxCloseBtn" type="button" aria-label="Close photo">✕</button>
+    <div class="lightbox-counter" id="lightboxCounter">1 / 6</div>
+
+    <div class="lightbox-center">
+      <button class="lightbox-nav" id="lightboxPrevBtn" type="button" aria-label="Previous photo">‹</button>
+      <div class="lightbox-polaroid">
+        <img id="lightboxImg" src="" alt="" />
+        <p id="lightboxCaption"></p>
+      </div>
+      <button class="lightbox-nav" id="lightboxNextBtn" type="button" aria-label="Next photo">›</button>
+    </div>
+
+    <div class="lightbox-thumbs" id="lightboxThumbs"></div>
+  </div>
+
+  <!-- Reply Modal ("Send your wishes back") -->
+  <div class="modal-backdrop hidden" id="replyModal" role="dialog" aria-modal="true" aria-label="Send your wishes back">
+    <div class="reply-card">
+      <button class="reply-close" id="replyCloseBtn" type="button" aria-label="Close">✕</button>
+      <p class="script-md">from {{ config.recipient_name }} to {{ config.sender_name }}</p>
+      <h3 class="reply-title">Send your wishes back</h3>
+      <p class="reply-sub">Write a little note or wish for {{ config.year_to }} — it will be saved for {{ config.sender_name }}.</p>
+      <form id="replyForm">
+        <textarea
+          id="replyTextarea"
+          rows="4"
+          maxlength="1000"
+          placeholder="Happy New Year! My wish for us in {{ config.year_to }} is..."
+          required
+        ></textarea>
+        <div class="reply-actions">
+          <button type="submit" class="btn-gold" id="replySubmitBtn">Send with love</button>
+        </div>
+        <p class="reply-status hidden" id="replyStatus"></p>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    window.NEW_YEAR_CONFIG = {{ config | tojson }};
+  </script>
+  <script src="{{ url_for('static', filename='js/experience.js') }}"></script>
+</body>
+</html>
